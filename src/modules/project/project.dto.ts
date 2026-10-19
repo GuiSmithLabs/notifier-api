@@ -20,7 +20,7 @@ export class CreateProjectDto {
   @MaxLength(100)
   name: string;
 
-  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 500, nullable: true })
   @IsOptional()
   @Transform(trim)
   @IsString()
