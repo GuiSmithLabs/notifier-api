@@ -10,6 +10,7 @@ dev-up:
 	([ -d node_modules ] || npm ci) && docker compose up notifier-dev -d --wait
 	docker logs -f notifier-dev
 dev-migrate:
+	docker exec notifier-dev npx prisma format
 	docker exec -it notifier-dev npx prisma migrate dev
 
 # Produção
