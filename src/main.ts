@@ -19,14 +19,17 @@ async function bootstrap() {
     .addBearerAuth({
       type: 'http',
       scheme: 'bearer',
-      bearerFormat: "JWT",
-      name: "Authorization",
-      in: "header",
+        bearerFormat: "JWT",
+        name: "Authorization",
+        in: "header",
     },'jwt')
     .build();
-    
-  SwaggerModule.setup("api", app, () =>
-    SwaggerModule.createDocument(app, swaggerConfig),
+
+  SwaggerModule.setup(
+    "api",
+    app,
+    () => SwaggerModule.createDocument(app, swaggerConfig),
+    { swaggerOptions: { tagsSorter: "alpha" } },
   );
 
   await app.listen(app.get(ConfigService).getOrThrow<number>("PORT"));
