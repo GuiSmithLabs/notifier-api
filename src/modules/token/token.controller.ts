@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Delete, Query, ParseUUIDPipe, HttpCode, HttpStatus, Put, UseGuards } from '@nestjs/common';
 import { TokenService } from './token.service.js';
-import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CreatedTokenResponseDto, TokenResponseDto, TokenUpdateDto } from './token.dto.js';
 import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-response.decorator.js';
 import { PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 @ApiTags('tokens')
 @UseGuards(JwtAuthGuard)
+@ApiBearerAuth('jwt')
 @Controller({ version: "1", path: "projects/:projectId/tokens" })
 export class TokenController {
   constructor(private readonly tokenService: TokenService) {}

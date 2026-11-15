@@ -1,13 +1,14 @@
 import { Controller, Get, Post, Body, Patch, Param, Query, UseGuards } from '@nestjs/common';
 import { UserService } from './user.service.js';
 import { CreateUserDTO, UpdateUserDTO, UserListItemDTO } from './user.dto.js';
-import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-response.decorator.js';
 import { PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 
 @ApiTags('users')
 @UseGuards(JwtAuthGuard)
+@ApiBearerAuth('jwt')
 @Controller({ version: '1', path: 'user' })
 export class UserController {
   constructor(private readonly userService: UserService) {}
