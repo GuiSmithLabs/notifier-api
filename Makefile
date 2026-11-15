@@ -12,6 +12,7 @@ dev-up:
 dev-migrate:
 	docker exec notifier-dev npx prisma format
 	docker exec -it notifier-dev npx prisma migrate dev
+	docker exec -it notifier-dev npx prisma generate
 
 # Produção
 build:

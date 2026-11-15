@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
+import { UserService } from "./modules/user/user.service.js";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -14,8 +15,17 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle("Notifier API")
+    .setDescription("API desenvolvida por Guilherme Smith - @GuiSmith")
     .setVersion("1")
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: "JWT",
+      name: "Authorization",
+      in: "header",
+    },'jwt')
     .build();
+    
   SwaggerModule.setup("api", app, () =>
     SwaggerModule.createDocument(app, swaggerConfig),
   );

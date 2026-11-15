@@ -5,6 +5,10 @@ import { PrismaModule } from "./database/prisma.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { ProjectModule } from "./modules/project/project.module.js";
 import { TokenModule } from './modules/token/token.module.js';
+import { UserModule } from './modules/user/user.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { JwtStrategy } from "./modules/auth/jwt.strategy.js";
+import { PassportModule } from "@nestjs/passport";
 
 @Module({
   imports: [
@@ -17,6 +21,11 @@ import { TokenModule } from './modules/token/token.module.js';
     HealthModule,
     ProjectModule,
     TokenModule,
+    UserModule,
+    AuthModule,
+    PassportModule,
   ],
+  providers: [JwtStrategy],
+  exports: [PassportModule],
 })
 export class AppModule {}
