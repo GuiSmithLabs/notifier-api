@@ -10,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtStrategy } from "./modules/auth/jwt.strategy.js";
 import { PassportModule } from "@nestjs/passport";
 import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
+import { SmtpConfigurationModule } from './modules/smtp-configuration/smtp-configuration.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
     AuthModule,
     PassportModule,
     BootstrapModule,
+    SmtpConfigurationModule,
   ],
   providers: [JwtStrategy],
   exports: [PassportModule],

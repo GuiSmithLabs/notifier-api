@@ -1,0 +1,40 @@
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, ParseUUIDPipe } from '@nestjs/common';
+import { SmtpConfigurationService } from './smtp-configuration.service.js';
+import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
+import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-response.decorator.js';
+import { PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
+
+@ApiTags("SMTP Configuration")
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth('jwt')
+@Controller({ version: '1', path: 'smtp-configuration'})
+export class SmtpConfigurationController {
+  constructor(private readonly smtpConfigurationService: SmtpConfigurationService) {}
+
+  @Post()
+  @ApiResponse({ type: SmtpConfigurationListItemDTO })
+  create(@Body() data: CreateSmtpConfigurationDTO) {
+    return this.smtpConfigurationService.create(data);
+  }
+
+  @Get()
+  @ApiPaginatedResponse(SmtpConfigurationListItemDTO)
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.smtpConfigurationService.findAll(query);
+  }
+
+  @Get(':id')
+  @ApiOkResponse({ type: SmtpConfigurationListItemDTO})
+  @ApiNotFoundResponse()
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.smtpConfigurationService.findOne(id);
+  }
+
+  @Patch(':id')
+  @ApiOkResponse({ type: SmtpConfigurationListItemDTO })
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() data: UpdateSmtpConfigurationDto) {
+    return this.smtpConfigurationService.update(id, data);
+  }
+}
