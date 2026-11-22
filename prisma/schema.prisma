@@ -54,6 +54,8 @@ model SmtpConfiguration {
   projectId         String   @map("project_id") @db.Uuid
   active            Boolean  @default(true) @db.Boolean
   name              String
+  fromName          String
+  fromEmail         String
   description       String
   host              String
   port              String
@@ -71,7 +73,6 @@ model SmtpConfiguration {
 
 enum SmtpMessageStatus {
   PENDING
-  PROCESSING
   SENT
   FAILED
 

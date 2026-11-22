@@ -53,6 +53,8 @@ services:
     depends_on:
       notifier-db:
         condition: service_healthy
+      notifier-queue:
+        condition: service_healthy
     command: sh -c "npx prisma generate && npm run start:dev"
 
   notifier-db:
@@ -73,6 +75,23 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+  
+  notifier-queue:
+    image: rabbitmq:3-management
+    container_name: notifier-queue
+    restart: unless-stopped
+    ports:
+      - "${RABBITMQ_HOST_PORT}:${RABBITMQ_PORT}"
+      - "${RABBITMQ_PANEL_PORT}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   postgres_data_vol:

@@ -1,5 +1,5 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 export class CreateSmtpConfigurationDTO {
     @ApiProperty({ description: 'ID of the project', format: 'uuid' })
@@ -17,6 +17,17 @@ export class CreateSmtpConfigurationDTO {
     @IsString()
     @IsNotEmpty()
     description: string;
+
+    @ApiProperty({ description: 'name that appears for who receives the e-mail'})
+    @IsString()
+    @IsNotEmpty()
+    fromName: string;
+
+    @ApiProperty({ description: 'name that appears for who receives the e-mail'})
+    @IsString()
+    @IsNotEmpty()
+    @IsEmail()
+    fromEmail: string;
 
     @ApiProperty({ description: 'host provider of the SMTP configuration' })
     @IsString()
@@ -50,6 +61,8 @@ export class UpdateSmtpConfigurationDto extends PartialType(CreateSmtpConfigurat
 export class SmtpConfigurationListItemDTO {
     @ApiProperty({ format: 'uuid' }) id: string;
     @ApiProperty() name: string;
+    @ApiProperty() fromName: string;
+    @ApiProperty() fromEmail: string;
     @ApiProperty() active: boolean;
     @ApiProperty({ format: 'uuid' }) projectId: string;
     @ApiProperty() description: string;

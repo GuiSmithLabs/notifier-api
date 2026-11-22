@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
 import {
   PaginatedResponse,
@@ -13,24 +13,30 @@ import {
   SmtpMessageAttemptItemListDTO,
   SmtpMessageItemListDTO,
 } from "./smtp-message.dto.js";
+import { SmtpConfigurationService } from "../smtp-configuration/smtp-configuration.service.js";
+import { EMAIL_SERVICE, SMTP_EVENT_PATTERN } from "../../consts.js";
+import { ClientProxy } from "@nestjs/microservices";
 
 @Injectable()
 export class SmtpMessageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly smtpConfigurationService: SmtpConfigurationService,
+    @Inject(EMAIL_SERVICE) private client: ClientProxy
+  ) {}
 
   async create(data: CreateSmtpMessageDto): Promise<SmtpMessageItemListDTO> {
-    const configuration = await this.prisma.smtpConfiguration.findUnique({
-      where: { id: data.configurationId },
-      select: { id: true },
-    });
+    const configuration = await this.smtpConfigurationService.findOne(data.configurationId);
 
     if (!configuration) {
       throw new NotFoundException("SMTP configuration not found");
     }
 
-    return this.prisma.smtpMessage.create({
-      data,
-    });
+    const smtpMessage = await this.prisma.smtpMessage.create({ data });
+
+    this.client.emit(SMTP_EVENT_PATTERN, { id: smtpMessage.id });
+
+    return smtpMessage;
   }
 
   async findAll(

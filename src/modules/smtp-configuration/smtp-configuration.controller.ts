@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, UseGuards, Query, ParseUUIDPipe, HttpCode, HttpStatus } from '@nestjs/common';
 import { SmtpConfigurationService } from './smtp-configuration.service.js';
 import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
-import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-response.decorator.js';
 import { PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
@@ -17,6 +17,14 @@ export class SmtpConfigurationController {
   @ApiResponse({ type: SmtpConfigurationListItemDTO })
   create(@Body() data: CreateSmtpConfigurationDTO) {
     return this.smtpConfigurationService.create(data);
+  }
+
+  @Get(':id/verify')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  @ApiUnprocessableEntityResponse()
+  verify(@Param('id', ParseUUIDPipe) id: string) {
+    return this.smtpConfigurationService.verifyTransporter(id);
   }
 
   @Get()
