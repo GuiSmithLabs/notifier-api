@@ -13,6 +13,8 @@ dev-migrate:
 	docker exec notifier-dev npx prisma format
 	docker exec -it notifier-dev npx prisma migrate dev
 	docker exec -it notifier-dev npx prisma generate
+dev-restart:
+	docker container restart notifier-dev
 
 # Produção
 build:
@@ -26,6 +28,8 @@ up:
 	docker logs -f notifier
 migrate:
 	docker exec -it notifier npx prisma migrate deploy
+restart:
+	docker container restart notifier
 
 # Derrubar containers
 down:
