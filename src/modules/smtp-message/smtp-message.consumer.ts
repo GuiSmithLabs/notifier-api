@@ -58,7 +58,7 @@ export class SmtpMessageConsumer {
         const smtpConfiguration = smtpMessage?.smtpConfiguration;
 
         if(!smtpMessage){
-            await this.registerAttempt(data.id, false, 'Email message not found');
+            console.log(`[SMTP ERROR]: ${data.id} - Email message not found`);
             return;
         }
 
