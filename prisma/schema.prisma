@@ -88,11 +88,13 @@ model SmtpMessage {
   html            String
   createdAt       DateTime          @default(now()) @map("created_at")
   scheduledAt     DateTime?         @map("scheduled_at")
+  nextAttemptAt   DateTime          @default(now()) @map("next_attempt_at")
 
   smtpConfiguration SmtpConfiguration @relation(fields: [configurationId], references: [id])
 
   attempts SmtpMessageAttempt[]
 
+  @@index([status, nextAttemptAt])
   @@map("smtp_message")
 }
 

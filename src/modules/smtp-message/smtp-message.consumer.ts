@@ -1,6 +1,6 @@
 import { Controller, NotFoundException } from "@nestjs/common";
 import { EventPattern, Payload } from "@nestjs/microservices";
-import { SMTP_EVENT_PATTERN } from "../../consts.js";
+import { SMTP_EVENT_PATTERN, SMTP_MAX_ATTEMPTS } from "../../consts.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { SmtpConfigurationService } from "../smtp-configuration/smtp-configuration.service.js";
 
@@ -22,6 +22,7 @@ export class SmtpMessageConsumer {
 
         if(success === false){
             console.log(`[SMTP ERROR]: ${messageId} - ${error}`);
+            await this.failIfAttemptsExhausted(messageId);
             return;
         }
 
@@ -29,6 +30,20 @@ export class SmtpMessageConsumer {
             where: { id: messageId },
             data: { status: 'SENT' }
         });
+    }
+
+    // Until the limit is reached the message stays PENDING and the dispatcher republishes it
+    private async failIfAttemptsExhausted(messageId: string): Promise<void> {
+        const failedAttempts = await this.prisma.smtpMessageAttempt.count({
+            where: { messageId, success: false }
+        });
+
+        if(failedAttempts >= SMTP_MAX_ATTEMPTS){
+            await this.prisma.smtpMessage.update({
+                where: { id: messageId, status: 'PENDING' },
+                data: { status: 'FAILED' }
+            });
+        }
     }
 
     @EventPattern(SMTP_EVENT_PATTERN)
@@ -48,7 +63,7 @@ export class SmtpMessageConsumer {
         }
 
         if(smtpMessage.status !== 'PENDING'){
-            await this.registerAttempt(data.id, false, "Email message is not pending");
+            // Duplicate delivery of a message already SENT/FAILED: nothing to send or record
             return;
         }
 
@@ -57,20 +72,26 @@ export class SmtpMessageConsumer {
             return;
         }
 
-        const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id);
-        const isTransporterOk = await this.smtpConfigurationService.checkTransporter(transporter);
+        try {
+            const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id);
+            const isTransporterOk = await this.smtpConfigurationService.checkTransporter(transporter);
 
-        if(isTransporterOk.ok === false){
-            await this.registerAttempt(data.id, false, `Transporter error: ${isTransporterOk.error}`);
+            if(isTransporterOk.ok === false){
+                await this.registerAttempt(data.id, false, `Transporter error: ${isTransporterOk.error}`);
+                return;
+            }
+
+            await transporter.sendMail({
+                from: `${smtpConfiguration.fromName} <${smtpConfiguration.fromEmail}>`,
+                to: smtpMessage.recipient,
+                subject: smtpMessage.subject,
+                html: smtpMessage.html,
+            });
+        } catch (error) {
+            // Unexpected errors must count as attempts, otherwise the retry limit would never be reached
+            await this.registerAttempt(data.id, false, `Send error: ${error instanceof Error ? error.message : String(error)}`);
             return;
         }
-
-        const info = await transporter.sendMail({
-            from: `${smtpConfiguration.fromName} <${smtpConfiguration.fromEmail}>`,
-            to: smtpMessage.recipient,
-            subject: smtpMessage.subject,
-            html: smtpMessage.html,
-        });
 
         await this.registerAttempt(data.id, true);
     }

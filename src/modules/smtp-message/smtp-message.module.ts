@@ -4,6 +4,7 @@ import { SmtpMessageController } from "./smtp-message.controller.js";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { EMAIL_QUEUE, EMAIL_SERVICE } from "../../consts.js";
 import { SmtpMessageConsumer } from "./smtp-message.consumer.js";
+import { SmtpMessageDispatcher } from "./smtp-message.dispatcher.js";
 import { SmtpConfigurationModule } from "../smtp-configuration/smtp-configuration.module.js";
 
 @Module({
@@ -20,6 +21,6 @@ import { SmtpConfigurationModule } from "../smtp-configuration/smtp-configuratio
     }])
   ],
   controllers: [SmtpMessageController,SmtpMessageConsumer],
-  providers: [SmtpMessageService],
+  providers: [SmtpMessageService, SmtpMessageDispatcher],
 })
 export class SmtpMessageModule {}
