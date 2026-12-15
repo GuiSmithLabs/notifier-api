@@ -76,7 +76,26 @@ export class SmtpConfigurationService {
   }
 
   async update(id: string, data: UpdateSmtpConfigurationDto) {
-    await this.findOne(id);
+    const current = await this.prisma.smtpConfiguration.findUnique({
+      where: { id },
+      select: {
+        projectId: true,
+        name: true,
+        description: true,
+        fromName: true,
+        fromEmail: true,
+        host: true,
+        port: true,
+        username: true,
+        encryptedPassword: true,
+        active: true,
+      },
+    });
+
+    if (!current) {
+      throw new NotFoundException();
+    }
+
     const { password, ...smtpData } = data;
 
     const updateData: UpdateSmtpConfigurationDto & { encryptedPassword?: string } = { ...smtpData };
@@ -85,11 +104,30 @@ export class SmtpConfigurationService {
       updateData.encryptedPassword = this.encryptionService.encrypt(password);
     }
 
-    return this.prisma.smtpConfiguration.update({
+    const updatedSmtpConfiguration = await this.prisma.smtpConfiguration.update({
       where: { id },
       data: updateData,
       select: this.select,
     });
+
+    // Deactivating, or editing fields that do not affect the connection, must not depend on the SMTP server.
+    const isReactivated = current.active === false && updatedSmtpConfiguration.active === true;
+    const connectionChanged = Boolean(password)
+      || (smtpData.host !== undefined && smtpData.host !== current.host)
+      || (smtpData.port !== undefined && smtpData.port !== current.port)
+      || (smtpData.username !== undefined && smtpData.username !== current.username);
+
+    if (updatedSmtpConfiguration.active === true && (isReactivated || connectionChanged)) {
+      const transporter = await this.createTransporter(id);
+      const isTransporterOk = await this.checkTransporter(transporter);
+
+      if (isTransporterOk.ok === false) {
+        await this.prisma.smtpConfiguration.update({ where: { id }, data: current });
+        throw new UnprocessableEntityException(`SMTP Transporter verification failed: '${isTransporterOk.error}'`);
+      }
+    }
+
+    return updatedSmtpConfiguration;
   }
 
   async createTransporter(id: string): Promise<Transporter> {
