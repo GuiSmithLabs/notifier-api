@@ -63,9 +63,9 @@ export class SmtpConfigurationService {
     return paginateOutput(smtpConfigurations, total, query);
   }
 
-  async findOne(id: string): Promise<SmtpConfigurationListItemDTO> {
+  async findOne(id: string, projectId?: string): Promise<SmtpConfigurationListItemDTO> {
     const smtpCOnfiguration = await this.prisma.smtpConfiguration.findUnique({
-      where: { id }
+      where: { id, ...(projectId && { projectId }) }
     });
 
     if (!smtpCOnfiguration) {

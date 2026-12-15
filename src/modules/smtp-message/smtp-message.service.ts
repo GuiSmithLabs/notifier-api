@@ -22,35 +22,43 @@ export class SmtpMessageService {
     private readonly smtpConfigurationService: SmtpConfigurationService,
   ) {}
 
-  async create(data: CreateSmtpMessageDto): Promise<SmtpMessageItemListDTO> {
-    const configuration = await this.smtpConfigurationService.findOne(data.configurationId);
+  async create(
+    projectId: string,
+    data: CreateSmtpMessageDto,
+  ): Promise<SmtpMessageItemListDTO> {
+    // The configuration must belong to the project, otherwise it is reported as not found
+    await this.smtpConfigurationService.findOne(data.configurationId, projectId);
 
-    if (!configuration) {
-      throw new NotFoundException("SMTP configuration not found");
-    }
+    const { projectId: _projectId, ...messageData } = data;
 
     // Publishing is the dispatcher's job; it picks the message up once nextAttemptAt arrives
     return this.prisma.smtpMessage.create({
-      data: { ...data, nextAttemptAt: data.scheduledAt ?? new Date() },
+      data: { ...messageData, nextAttemptAt: data.scheduledAt ?? new Date() },
     });
   }
 
   async findAll(
+    projectId: string,
     query: PaginationQueryDto,
   ): Promise<PaginatedResponse<SmtpMessageItemListDTO>> {
+    const where = { smtpConfiguration: { projectId } };
     const [messages, total] = await Promise.all([
       this.prisma.smtpMessage.findMany({
+        where,
         ...paginate(query),
         orderBy: { createdAt: "desc" },
       }),
-      this.prisma.smtpMessage.count(),
+      this.prisma.smtpMessage.count({ where }),
     ]);
 
     return paginateOutput(messages, total, query);
   }
 
-  async findOne(id: string): Promise<SmtpMessageItemListDTO> {
-    const message = await this.prisma.smtpMessage.findUnique({ where: { id } });
+  // projectId is set for project tokens, which only see their own project's messages
+  async findOne(id: string, projectId?: string): Promise<SmtpMessageItemListDTO> {
+    const message = await this.prisma.smtpMessage.findFirst({
+      where: { id, ...(projectId && { smtpConfiguration: { projectId } }) },
+    });
 
     if (!message) {
       throw new NotFoundException();
@@ -62,8 +70,9 @@ export class SmtpMessageService {
   async findAttempts(
     id: string,
     query: PaginationQueryDto,
+    projectId?: string,
   ): Promise<PaginatedResponse<SmtpMessageAttemptItemListDTO>> {
-    await this.findOne(id);
+    await this.findOne(id, projectId);
 
     const where = { messageId: id };
     const [attempts, total] = await Promise.all([

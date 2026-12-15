@@ -9,9 +9,18 @@ import {
   IsUUID,
   MaxLength,
 } from "class-validator";
+import { PaginationQueryDto } from "../../common/dtos/pagination.dto.js";
 import { SmtpMessageStatus } from "../../generated/prisma/enums.js";
 
+const PROJECT_ID_DESCRIPTION =
+  "Required with an admin JWT. With a project token it is taken from the token and, if sent, must match it";
+
 export class CreateSmtpMessageDto {
+  @ApiPropertyOptional({ description: PROJECT_ID_DESCRIPTION, format: "uuid" })
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
   @ApiProperty({
     description: "ID of the SMTP configuration used to send the message",
     format: "uuid",
@@ -42,6 +51,13 @@ export class CreateSmtpMessageDto {
   @Type(() => Date)
   @IsDate()
   scheduledAt?: Date;
+}
+
+export class SmtpMessageQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: PROJECT_ID_DESCRIPTION, format: "uuid" })
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
 }
 
 export class SmtpMessageItemListDTO {
