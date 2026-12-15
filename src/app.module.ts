@@ -8,6 +8,7 @@ import { TokenModule } from './modules/token/token.module.js';
 import { UserModule } from './modules/user/user.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtStrategy } from "./modules/auth/jwt.strategy.js";
+import { ProjectTokenStrategy } from "./modules/auth/project-token.strategy.js";
 import { PassportModule } from "@nestjs/passport";
 import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
 import { SmtpConfigurationModule } from './modules/smtp-configuration/smtp-configuration.module.js';
@@ -31,7 +32,7 @@ import { SmtpMessageModule } from './modules/smtp-message/smtp-message.module.js
     SmtpConfigurationModule,
     SmtpMessageModule,
   ],
-  providers: [JwtStrategy],
+  providers: [JwtStrategy, ProjectTokenStrategy],
   exports: [PassportModule],
 })
 export class AppModule {}

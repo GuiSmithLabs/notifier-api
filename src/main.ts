@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
 import { MicroserviceOptions, Transport } from "@nestjs/microservices";
+import { JWT_AUTH, PROJECT_TOKEN_AUTH } from "./common/guards/auth-mode.js";
 import { EMAIL_QUEUE } from "./consts.js";
 
 async function bootstrap() {
@@ -24,7 +25,13 @@ async function bootstrap() {
         bearerFormat: "JWT",
         name: "Authorization",
         in: "header",
-    },'jwt')
+    },JWT_AUTH)
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      name: "Authorization",
+      in: "header",
+    },PROJECT_TOKEN_AUTH)
     .build();
 
   SwaggerModule.setup(

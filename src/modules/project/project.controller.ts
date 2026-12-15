@@ -10,10 +10,8 @@ import {
   Patch,
   Post,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import {
-  ApiBearerAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -28,11 +26,11 @@ import {
   UpdateProjectDto,
 } from "./project.dto.js";
 import { ProjectService } from "./project.service.js";
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard.js";
+import { Auth } from "../../common/decorators/auth.decorator.js";
+import { AuthMode } from "../../common/guards/auth-mode.js";
 
 @ApiTags("projects")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth('jwt')
+@Auth(AuthMode.ADMIN)
 @Controller({ version: "1", path: "projects" })
 export class ProjectController {
   constructor(private readonly projectService: ProjectService) {}

@@ -9,17 +9,16 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import {
-  ApiBearerAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard.js";
+import { Auth } from "../../common/decorators/auth.decorator.js";
+import { AuthMode } from "../../common/guards/auth-mode.js";
 import { ApiPaginatedResponse } from "../../common/decorators/api-paginated-response.decorator.js";
 import { PaginationQueryDto } from "../../common/dtos/pagination.dto.js";
 import { SmtpMessageService } from "./smtp-message.service.js";
@@ -30,8 +29,7 @@ import {
 } from "./smtp-message.dto.js";
 
 @ApiTags("SMTP Message")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth("jwt")
+@Auth(AuthMode.ANY)
 @Controller({ version: "1", path: "smtp-message" })
 export class SmtpMessageController {
   constructor(private readonly smtpMessageService: SmtpMessageService) {}

@@ -1,14 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, UseGuards, Query, ParseUUIDPipe, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Query, ParseUUIDPipe, HttpCode, HttpStatus } from '@nestjs/common';
 import { SmtpConfigurationService } from './smtp-configuration.service.js';
 import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
-import { ApiBearerAuth, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
+import { ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { Auth } from "../../common/decorators/auth.decorator.js";
+import { AuthMode } from "../../common/guards/auth-mode.js";
 import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-response.decorator.js';
 import { PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
 
 @ApiTags("SMTP Configuration")
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth('jwt')
+@Auth(AuthMode.ADMIN)
 @Controller({ version: '1', path: 'smtp-configuration'})
 export class SmtpConfigurationController {
   constructor(private readonly smtpConfigurationService: SmtpConfigurationService) {}
