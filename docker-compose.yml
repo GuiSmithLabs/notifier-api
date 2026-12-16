@@ -30,6 +30,8 @@ services:
         condition: service_healthy
       notifier-queue:
         condition: service_healthy
+    # Aplica as migrations pendentes antes de subir a API; se falhar, o container não inicia
+    command: sh -c "npx prisma migrate deploy && node dist/main.js"
 
   notifier-dev:
     # Imagem completa: o watch do Nest precisa do `ps` (procps) para encerrar o processo anterior
