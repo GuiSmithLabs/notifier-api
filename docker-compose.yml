@@ -28,6 +28,8 @@ services:
     depends_on:
       notifier-db:
         condition: service_healthy
+      notifier-queue:
+        condition: service_healthy
 
   notifier-dev:
     # Imagem completa: o watch do Nest precisa do `ps` (procps) para encerrar o processo anterior
