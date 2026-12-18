@@ -105,7 +105,7 @@ export class UserService {
 
       const updatedUser = await tx.user.update({
         where: { id },
-        data: { userData },
+        data: userData,
         select: this.select,
       });
 
