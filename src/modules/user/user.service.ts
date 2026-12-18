@@ -25,6 +25,7 @@ export class UserService {
     createdAt: true,
     updatedAt: true,
     lastLoggedAt: true,
+    language: true,
   };
 
   async findByEmail(email: string): Promise<User | null> {

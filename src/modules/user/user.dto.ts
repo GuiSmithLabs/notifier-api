@@ -1,5 +1,8 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsIn, IsNotEmpty, IsString, MaxLength, MinLength, ValidateIf } from "class-validator";
+
+export const USER_LANGUAGES = ['pt-BR', 'en-US'] as const;
+export type UserLanguage = (typeof USER_LANGUAGES)[number];
 
 export class CreateUserDTO {
     @ApiProperty({ description: 'User name'})
@@ -20,6 +23,12 @@ export class CreateUserDTO {
     @IsNotEmpty()
     @MinLength(6)
     password: string
+
+    @ApiProperty({ description: 'Interface language', enum: USER_LANGUAGES, default: 'pt-BR', required: false })
+    // Só ignora quando ausente: null deve falhar (a coluna é NOT NULL)
+    @ValidateIf((_, value) => value !== undefined)
+    @IsIn(USER_LANGUAGES)
+    language?: UserLanguage
 }
 
 export class UpdateUserDTO extends PartialType(CreateUserDTO, { skipNullProperties: false }) {}
@@ -45,4 +54,7 @@ export class UserListItemDTO {
 
     @ApiProperty({ description: 'User last logged in date', format: 'date-time', type: Date })
     lastLoggedAt: Date | null
+
+    @ApiProperty({ description: 'Interface language', enum: USER_LANGUAGES })
+    language: string
 }

@@ -22,4 +22,5 @@ export class MeResponseDTO {
     @ApiProperty({ format: 'uuid' }) id: string
     @ApiProperty() name: string
     @ApiProperty() email: string
+    @ApiProperty({ description: 'Interface language' }) language: string
 }

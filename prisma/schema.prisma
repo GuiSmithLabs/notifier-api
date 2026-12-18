@@ -45,6 +45,7 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   lastLoggedAt DateTime? @map("last_logged_at")
+  language     String    @default("pt-BR") @db.VarChar(5)
 
   @@map("users")
 }

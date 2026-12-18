@@ -32,7 +32,7 @@ export class AuthController {
     @Get('me')
     @Auth(AuthMode.ADMIN)
     me(@Req() req: Request & { user: MeResponseDTO }): MeResponseDTO {
-        const { id, name, email } = req.user;
-        return { id, name, email };
+        const { id, name, email, language } = req.user;
+        return { id, name, email, language };
     }
 }
