@@ -35,6 +35,14 @@ export class UserService {
     });
   }
 
+  // Registra o último acesso sem alterar updatedAt (login não é edição do cadastro)
+  async registerLogin(user: User): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoggedAt: new Date(), updatedAt: user.updatedAt },
+    });
+  }
+
   async create(userData: CreateUserDTO): Promise<UserListItemDTO> {
     const user = await this.prisma.$transaction(async tx => {
       const existingEmail = await tx.user.findUnique({ where: { email: userData.email } });

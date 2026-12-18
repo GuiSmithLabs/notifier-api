@@ -24,6 +24,8 @@ export class AuthService {
             throw new UnauthorizedException();
         }
 
+        await this.userService.registerLogin(user);
+
         return {
             token: this.jwtService.sign({
                 sub: user.id
