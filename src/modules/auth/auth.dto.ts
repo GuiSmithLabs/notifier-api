@@ -17,3 +17,9 @@ export class LoginResponseDTO {
     @ApiProperty({ description: 'authentication bearer token '})
     token: string
 }
+
+export class MeResponseDTO {
+    @ApiProperty({ format: 'uuid' }) id: string
+    @ApiProperty() name: string
+    @ApiProperty() email: string
+}
