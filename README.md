@@ -27,6 +27,15 @@ Copy `.env.example` to `.env`.
 | `make psql`                | Opens `psql` on `notifier-db`                                                           |
 | `make bkp BKP_DIR=<dir>`   | Dumps the database to `<dir>/notifier-<timestamp>.sql`                                  |
 
+## Tests
+
+Unit tests (Jest, Prisma mocked at the boundary) run on the host, without Docker:
+
+```bash
+npm test          # run the suite
+npm run test:cov  # with coverage report (coverage/)
+```
+
 ## Endpoints
 
 - API: `http://localhost:${PORT}/v1/projects` (list accepts `page` and `size`, max 100)
