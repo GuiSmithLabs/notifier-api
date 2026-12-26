@@ -1,3 +1,5 @@
+name: notifier
+
 x-app-healthcheck: &app-healthcheck
   test:
     [
