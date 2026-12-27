@@ -5,6 +5,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { PaginatedResponse, PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
 import { paginate, paginateOutput } from '../../common/utils/pagination.utils.js';
 import nodemailer, { Transporter } from 'nodemailer';
+import { SMTP_CONNECTION_TIMEOUT_MS, SMTP_SOCKET_TIMEOUT_MS } from '../../consts.js';
 
 @Injectable()
 export class SmtpConfigurationService {
@@ -149,6 +150,8 @@ export class SmtpConfigurationService {
       host,
       port,
       secure: (Number(port) === 465),
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
       auth: {
         type: 'login',
         user: username,

@@ -68,8 +68,8 @@ export class SmtpMessageItemListDTO {
   @ApiProperty() subject: string;
   @ApiProperty({ description: "HTML compiled from the template" }) html: string;
   @ApiProperty({ format: "date-time" }) createdAt: Date;
-  @ApiProperty({ format: "date-time", nullable: true, type: Date })
-  scheduledAt: Date | null;
+  @ApiProperty({ format: "date-time", nullable: true, type: Date }) scheduledAt: Date | null;
+  @ApiProperty({ format: "date-time", nullable: true, type: Date }) startedProcessingAt: Date | null;
 }
 
 export class SmtpMessageAttemptItemListDTO {

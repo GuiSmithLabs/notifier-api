@@ -14,6 +14,7 @@ import {
   SmtpMessageItemListDTO,
 } from "./smtp-message.dto.js";
 import { SmtpConfigurationService } from "../smtp-configuration/smtp-configuration.service.js";
+import { SMTP_MAX_ATTEMPTS, SMTP_RETRY_INTERVAL_MS } from "../../consts.js";
 
 @Injectable()
 export class SmtpMessageService {
@@ -94,5 +95,51 @@ export class SmtpMessageService {
       this.prisma.smtpMessageAttempt.deleteMany({ where: { messageId: id } }),
       this.prisma.smtpMessage.delete({ where: { id } }),
     ]);
+  }
+
+  public async registerAttempt(messageId: string, success: boolean, error?: string): Promise<void> {
+    const messageAttempt = await this.prisma.smtpMessageAttempt.create({
+      data: {
+        messageId,
+        success,
+        error
+      }
+    });
+
+    if (success === false) {
+      console.log(`[SMTP ERROR]: ${messageId} - ${error}`);
+      await this.failIfAttemptsExhausted(messageId);
+      return;
+    }
+
+    const updatedMessage = await this.prisma.smtpMessage.update({
+      where: { id: messageId },
+      data: { status: 'SENT' }
+    });
+  }
+
+  // Until the limit is reached the message stays PENDING and the dispatcher republishes it
+  private async failIfAttemptsExhausted(messageId: string): Promise<void> {
+    const failedAttempts = await this.prisma.smtpMessageAttempt.count({
+      where: { messageId, success: false }
+    });
+
+    if (failedAttempts >= SMTP_MAX_ATTEMPTS) {
+      await this.prisma.smtpMessage.update({
+        where: { id: messageId, status: 'PENDING' },
+        data: { status: 'FAILED' }
+      });
+    }
+  }
+
+  async releaseAsFailed(id: string, errorMessage: string): Promise<void> {
+    const { count } = await this.prisma.smtpMessage.updateMany({
+      where: { id, status: 'PROCESSING' },
+      data: { status: 'PENDING', startedProcessingAt: null, nextAttemptAt: new Date(Date.now() + SMTP_RETRY_INTERVAL_MS) }
+    });
+
+    if(count > 0){
+      await this.registerAttempt(id, false, errorMessage);
+    }
   }
 }

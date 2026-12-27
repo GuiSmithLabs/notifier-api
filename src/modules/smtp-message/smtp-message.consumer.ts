@@ -1,50 +1,18 @@
 import { Controller, NotFoundException } from "@nestjs/common";
 import { EventPattern, Payload } from "@nestjs/microservices";
-import { SMTP_EVENT_PATTERN, SMTP_MAX_ATTEMPTS } from "../../consts.js";
+import { SMTP_EVENT_PATTERN, SMTP_MAX_ATTEMPTS, SMTP_RETRY_INTERVAL_MS, SMTP_SEND_TIMEOUT_MS } from "../../consts.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { SmtpConfigurationService } from "../smtp-configuration/smtp-configuration.service.js";
+import { SmtpMessageService } from "./smtp-message.service.js";
+import { SmtpMessageStatus } from "../../generated/prisma/enums.js";
 
 @Controller()
 export class SmtpMessageConsumer {
     constructor(
         private readonly prisma: PrismaService,
         private readonly smtpConfigurationService: SmtpConfigurationService,
+        private readonly smtpMessageService: SmtpMessageService,
     ){}
-
-    private async registerAttempt(messageId: string, success: boolean, error?: string ): Promise<void> {
-        const messageAttempt = await this.prisma.smtpMessageAttempt.create({
-            data: {
-                messageId,
-                success,
-                error
-            }
-        });
-
-        if(success === false){
-            console.log(`[SMTP ERROR]: ${messageId} - ${error}`);
-            await this.failIfAttemptsExhausted(messageId);
-            return;
-        }
-
-        const updatedMessage = await this.prisma.smtpMessage.update({
-            where: { id: messageId },
-            data: { status: 'SENT' }
-        });
-    }
-
-    // Until the limit is reached the message stays PENDING and the dispatcher republishes it
-    private async failIfAttemptsExhausted(messageId: string): Promise<void> {
-        const failedAttempts = await this.prisma.smtpMessageAttempt.count({
-            where: { messageId, success: false }
-        });
-
-        if(failedAttempts >= SMTP_MAX_ATTEMPTS){
-            await this.prisma.smtpMessage.update({
-                where: { id: messageId, status: 'PENDING' },
-                data: { status: 'FAILED' }
-            });
-        }
-    }
 
     @EventPattern(SMTP_EVENT_PATTERN)
     async handleEmailSending(@Payload() data: { id: string }){
@@ -68,31 +36,38 @@ export class SmtpMessageConsumer {
         }
 
         if(!smtpConfiguration){
-            await this.registerAttempt(data.id, false, "Smtp configuration not found for this smtp message");
+            await this.smtpMessageService.registerAttempt(data.id, false, "Smtp configuration not found for this smtp message");
             return;
         }
 
         try {
-            const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id);
-            const isTransporterOk = await this.smtpConfigurationService.checkTransporter(transporter);
+            // Set message status to 'processing'
+            const { count } = await this.prisma.smtpMessage.updateMany({
+                where: { id: smtpMessage.id, status: 'PENDING' },
+                data: { status: 'PROCESSING', startedProcessingAt: new Date() }
+            });
 
-            if(isTransporterOk.ok === false){
-                await this.registerAttempt(data.id, false, `Transporter error: ${isTransporterOk.error}`);
+            if (count === 0){
                 return;
             }
+
+            const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id);
 
             await transporter.sendMail({
                 from: `${smtpConfiguration.fromName} <${smtpConfiguration.fromEmail}>`,
                 to: smtpMessage.recipient,
                 subject: smtpMessage.subject,
                 html: smtpMessage.html,
+                signal: AbortSignal.timeout(SMTP_SEND_TIMEOUT_MS)
             });
+
         } catch (error) {
             // Unexpected errors must count as attempts, otherwise the retry limit would never be reached
-            await this.registerAttempt(data.id, false, `Send error: ${error instanceof Error ? error.message : String(error)}`);
+            const errorMessage = `Send error: ${error instanceof Error ? error.message : String(error)}`;
+            await this.smtpMessageService.releaseAsFailed(data.id, errorMessage);
             return;
         }
 
-        await this.registerAttempt(data.id, true);
+        await this.smtpMessageService.registerAttempt(data.id, true);
     }
 }

@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import { lastValueFrom } from "rxjs";
-import { EMAIL_SERVICE, SMTP_DISPATCH_BATCH_SIZE, SMTP_DISPATCH_INTERVAL_MS, SMTP_EVENT_PATTERN, SMTP_RETRY_INTERVAL_MS } from "../../consts.js";
+import { EMAIL_SERVICE, SMTP_DISPATCH_BATCH_SIZE, SMTP_DISPATCH_INTERVAL_MS, SMTP_EVENT_PATTERN, SMTP_PROCESSING_TIMEOUT_MS, SMTP_RETRY_INTERVAL_MS } from "../../consts.js";
 import { PrismaService } from "../../database/prisma.service.js";
+import { SmtpMessageService } from "./smtp-message.service.js";
 
 @Injectable()
 export class SmtpMessageDispatcher implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -12,6 +13,7 @@ export class SmtpMessageDispatcher implements OnApplicationBootstrap, OnApplicat
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly smtpMessageService: SmtpMessageService,
     @Inject(EMAIL_SERVICE) private readonly client: ClientProxy,
   ) {}
 
@@ -32,6 +34,17 @@ export class SmtpMessageDispatcher implements OnApplicationBootstrap, OnApplicat
     this.running = true;
 
     try {
+      // Releases messages being processed for too long
+      const cutoff = new Date(Date.now() - SMTP_PROCESSING_TIMEOUT_MS);
+      const processingMessages = await this.prisma.smtpMessage.findMany({
+        where: { status: 'PROCESSING', startedProcessingAt: { lte: cutoff } }
+      });
+
+      for (const message of processingMessages) {
+        await this.smtpMessageService.releaseAsFailed(message.id, `Message took too long to be processed`);
+      }
+
+      // Pending messages
       const due = await this.prisma.smtpMessage.findMany({
         where: { status: "PENDING", nextAttemptAt: { lte: new Date() } },
         orderBy: { nextAttemptAt: "asc" },
