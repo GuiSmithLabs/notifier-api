@@ -25,7 +25,6 @@ up:
 	docker container stop notifier-dev || true
 	docker compose pull notifier
 	docker compose up notifier -d --wait
-	docker logs -f notifier
 migrate:
 	docker exec -it notifier npx prisma migrate deploy
 restart:
