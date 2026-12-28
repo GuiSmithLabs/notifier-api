@@ -1,10 +1,7 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -12,7 +9,6 @@ import {
 } from "@nestjs/common";
 import {
   ApiCreatedResponse,
-  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
@@ -83,14 +79,5 @@ export class SmtpMessageController {
     @TokenProjectId() tokenProjectId?: string,
   ) {
     return this.smtpMessageService.findAttempts(id, query, tokenProjectId);
-  }
-
-  @Delete(":id")
-  @Auth(AuthMode.ADMIN)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiNoContentResponse()
-  @ApiNotFoundResponse()
-  remove(@Param("id", ParseUUIDPipe) id: string) {
-    return this.smtpMessageService.remove(id);
   }
 }

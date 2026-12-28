@@ -88,15 +88,6 @@ export class SmtpMessageService {
     return paginateOutput(attempts, total, query);
   }
 
-  async remove(id: string): Promise<void> {
-    await this.findOne(id);
-
-    await this.prisma.$transaction([
-      this.prisma.smtpMessageAttempt.deleteMany({ where: { messageId: id } }),
-      this.prisma.smtpMessage.delete({ where: { id } }),
-    ]);
-  }
-
   public async registerAttempt(messageId: string, success: boolean, error?: string): Promise<void> {
     const messageAttempt = await this.prisma.smtpMessageAttempt.create({
       data: {
