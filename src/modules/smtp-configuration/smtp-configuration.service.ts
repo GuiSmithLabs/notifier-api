@@ -1,11 +1,11 @@
-import { ConflictException, Injectable, InternalServerErrorException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, SmtpConfigurationTestListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
 import { EncryptionService } from '../../common/services/encryption.service.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { PaginatedResponse, PaginationQueryDto } from '../../common/dtos/pagination.dto.js';
 import { paginate, paginateOutput } from '../../common/utils/pagination.utils.js';
 import nodemailer, { Transporter } from 'nodemailer';
-import { SMTP_CONNECTION_TIMEOUT_MS, SMTP_SOCKET_TIMEOUT_MS } from '../../consts.js';
+import { SMTP_TEST_CONNECTION_TIMEOUT_MS, SMTP_TEST_GREETING_TIMEOUT_MS, SMTP_TEST_SOCKET_TIMEOUT_MS } from '../../consts.js';
 
 @Injectable()
 export class SmtpConfigurationService {
@@ -39,14 +39,6 @@ export class SmtpConfigurationService {
       select: this.select
     });
 
-    const transporter = await this.createTransporter(smtpConfiguration.id);
-    const isTransporterOk = await this.checkTransporter(transporter);
-
-    if(isTransporterOk.ok === false){
-      await this.prisma.smtpConfiguration.delete({ where: { id: smtpConfiguration.id }});
-      throw new UnprocessableEntityException(`SMTP Transporter verification failed: '${isTransporterOk.error}'`);
-    }
-
     return smtpConfiguration;
 
   }
@@ -64,9 +56,27 @@ export class SmtpConfigurationService {
     return paginateOutput(smtpConfigurations, total, query);
   }
 
+  async findTests(id: string, query: PaginationQueryDto): Promise<PaginatedResponse<SmtpConfigurationTestListItemDTO>> {
+    const smtpConfiguration = await this.findOne(id);
+
+    const [tests, total] = await Promise.all([
+      this.prisma.smtpConfigurationTest.findMany({
+        where: { smtpConfigurationId: id },
+        ...paginate(query),
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.smtpConfigurationTest.count({
+        where: { smtpConfigurationId: id }
+      })
+    ]);
+
+    return paginateOutput(tests, total, query);
+  }
+
   async findOne(id: string, projectId?: string): Promise<SmtpConfigurationListItemDTO> {
     const smtpCOnfiguration = await this.prisma.smtpConfiguration.findUnique({
-      where: { id, ...(projectId && { projectId }) }
+      where: { id, ...(projectId && { projectId }) },
+      select: this.select,
     });
 
     if (!smtpCOnfiguration) {
@@ -77,25 +87,8 @@ export class SmtpConfigurationService {
   }
 
   async update(id: string, data: UpdateSmtpConfigurationDto) {
-    const current = await this.prisma.smtpConfiguration.findUnique({
-      where: { id },
-      select: {
-        projectId: true,
-        name: true,
-        description: true,
-        fromName: true,
-        fromEmail: true,
-        host: true,
-        port: true,
-        username: true,
-        encryptedPassword: true,
-        active: true,
-      },
-    });
 
-    if (!current) {
-      throw new NotFoundException();
-    }
+    await this.findOne(id);
 
     const { password, ...smtpData } = data;
 
@@ -105,41 +98,18 @@ export class SmtpConfigurationService {
       updateData.encryptedPassword = this.encryptionService.encrypt(password);
     }
 
-    const updatedSmtpConfiguration = await this.prisma.smtpConfiguration.update({
+    return await this.prisma.smtpConfiguration.update({
       where: { id },
       data: updateData,
       select: this.select,
     });
-
-    // Deactivating, or editing fields that do not affect the connection, must not depend on the SMTP server.
-    const isReactivated = current.active === false && updatedSmtpConfiguration.active === true;
-    const connectionChanged = Boolean(password)
-      || (smtpData.host !== undefined && smtpData.host !== current.host)
-      || (smtpData.port !== undefined && smtpData.port !== current.port)
-      || (smtpData.username !== undefined && smtpData.username !== current.username);
-
-    if (updatedSmtpConfiguration.active === true && (isReactivated || connectionChanged)) {
-      const transporter = await this.createTransporter(id);
-      const isTransporterOk = await this.checkTransporter(transporter);
-
-      if (isTransporterOk.ok === false) {
-        await this.prisma.smtpConfiguration.update({ where: { id }, data: current });
-        throw new UnprocessableEntityException(`SMTP Transporter verification failed: '${isTransporterOk.error}'`);
-      }
-    }
-
-    return updatedSmtpConfiguration;
   }
 
-  async createTransporter(id: string): Promise<Transporter> {
+  async createTransporter(id: string, smtpConnectionTimeoutMS: number, smtpSocketTimeoutMS: number, smtpGreetingTimeout: number): Promise<Transporter> {
     const smtpConfiguration = await this.prisma.smtpConfiguration.findUnique({ where: { id }});
 
     if (!smtpConfiguration) {
       throw new NotFoundException();
-    }
-
-    if (smtpConfiguration.active !== true) {
-      throw new ConflictException("Smtp configuration is inactive for this smtp message!");
     }
 
     const { host, port, username, encryptedPassword } = smtpConfiguration;
@@ -150,8 +120,9 @@ export class SmtpConfigurationService {
       host,
       port,
       secure: (Number(port) === 465),
-      connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
-      socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
+      connectionTimeout: smtpConnectionTimeoutMS,
+      socketTimeout: smtpSocketTimeoutMS,
+      greetingTimeout: smtpGreetingTimeout,
       auth: {
         type: 'login',
         user: username,
@@ -163,11 +134,19 @@ export class SmtpConfigurationService {
   }
 
   async verifyTransporter(id: string) {
-    const transporter = await this.createTransporter(id);
-    const isTransporterOk = await this.checkTransporter(transporter);
+    const transporter = await this.createTransporter(id, SMTP_TEST_CONNECTION_TIMEOUT_MS,SMTP_TEST_SOCKET_TIMEOUT_MS, SMTP_TEST_GREETING_TIMEOUT_MS);
+    const { ok, error } = await this.checkTransporter(transporter);
 
-    if(isTransporterOk.ok === false) {
-      throw new UnprocessableEntityException(`SMTP Configuration error: ${isTransporterOk.error}`);
+    await this.prisma.smtpConfigurationTest.create({
+      data: {
+        smtpConfigurationId: id,
+        success: ok,
+        error,
+      }
+    });
+
+    if(ok === false) {
+      throw new UnprocessableEntityException(`SMTP Configuration error: ${error}`);
     }
   }
 
