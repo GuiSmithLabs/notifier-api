@@ -72,3 +72,11 @@ export class SmtpConfigurationListItemDTO {
     @ApiProperty({ format: 'date-time' }) createdAt: Date;
     @ApiProperty({ format: 'date-time' }) updatedAt: Date;
 }
+
+export class SmtpConfigurationTestListItemDTO {
+    @ApiProperty({ format: 'uuid' }) id: string;
+    @ApiProperty({ format: 'uuid' }) smtpConfigurationId: string;
+    @ApiProperty() success: boolean;
+    @ApiProperty() createdAt: Date;
+    @ApiProperty({ type: String }) error: string | null;
+}

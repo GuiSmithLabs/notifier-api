@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
 import {
   PaginatedResponse,
@@ -28,7 +28,11 @@ export class SmtpMessageService {
     data: CreateSmtpMessageDto,
   ): Promise<SmtpMessageItemListDTO> {
     // The configuration must belong to the project, otherwise it is reported as not found
-    await this.smtpConfigurationService.findOne(data.configurationId, projectId);
+    const smtpConfiguration = await this.smtpConfigurationService.findOne(data.configurationId, projectId);
+
+    if (smtpConfiguration.active !== true) {
+      throw new ConflictException("Smtp configuration is inactive for this smtp message!");
+    }
 
     const { projectId: _projectId, ...messageData } = data;
 

@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Query, ParseUUIDPipe, HttpCode, HttpStatus } from '@nestjs/common';
 import { SmtpConfigurationService } from './smtp-configuration.service.js';
-import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
+import { CreateSmtpConfigurationDTO, SmtpConfigurationListItemDTO, SmtpConfigurationTestListItemDTO, UpdateSmtpConfigurationDto } from './smtp-configuration.dto.js';
 import { ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { Auth } from "../../common/decorators/auth.decorator.js";
 import { AuthMode } from "../../common/guards/auth-mode.js";
@@ -25,6 +25,12 @@ export class SmtpConfigurationController {
   @ApiUnprocessableEntityResponse()
   verify(@Param('id', ParseUUIDPipe) id: string) {
     return this.smtpConfigurationService.verifyTransporter(id);
+  }
+
+  @Get(':id/tests')
+  @ApiPaginatedResponse(SmtpConfigurationTestListItemDTO)
+  findTests(@Param('id', ParseUUIDPipe) id: string, @Query() query: PaginationQueryDto) {
+    return this.smtpConfigurationService.findTests(id, query);
   }
 
   @Get()

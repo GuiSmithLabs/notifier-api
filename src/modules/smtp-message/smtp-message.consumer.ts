@@ -1,6 +1,6 @@
 import { Controller, NotFoundException } from "@nestjs/common";
 import { EventPattern, Payload } from "@nestjs/microservices";
-import { SMTP_EVENT_PATTERN, SMTP_MAX_ATTEMPTS, SMTP_RETRY_INTERVAL_MS, SMTP_SEND_TIMEOUT_MS } from "../../consts.js";
+import { SMTP_CONNECTION_TIMEOUT_MS, SMTP_EVENT_PATTERN, SMTP_GREETING_TIMEOUT_MS, SMTP_MAX_ATTEMPTS, SMTP_RETRY_INTERVAL_MS, SMTP_SEND_TIMEOUT_MS, SMTP_SOCKET_TIMEOUT_MS } from "../../consts.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { SmtpConfigurationService } from "../smtp-configuration/smtp-configuration.service.js";
 import { SmtpMessageService } from "./smtp-message.service.js";
@@ -51,7 +51,7 @@ export class SmtpMessageConsumer {
                 return;
             }
 
-            const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id);
+            const transporter = await this.smtpConfigurationService.createTransporter(smtpConfiguration.id, SMTP_CONNECTION_TIMEOUT_MS, SMTP_SOCKET_TIMEOUT_MS, SMTP_GREETING_TIMEOUT_MS);
 
             await transporter.sendMail({
                 from: `${smtpConfiguration.fromName} <${smtpConfiguration.fromEmail}>`,
